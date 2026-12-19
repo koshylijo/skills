@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Café Night Hindi songs practice</title>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#141414,#f2f2ee);--soft:light-dark(#5b5b57,#b9b9b2);--plane:light-dark(#ececE8,#262624);--line:light-dark(#d8d8d4,#3a3a37);--acc:#ffe600;--accInk:#141414}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:clamp(28px,6vw,40px);line-height:1.05;margin:0 0 8px}
+.lead{color:var(--soft);margin:0 0 18px}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font:700 16px "Hanken Grotesk",system-ui,sans-serif;border:0;border-radius:999px;padding:12px 18px;min-height:44px;cursor:pointer}
+.pri{background:var(--acc);color:var(--accInk)}.sec{background:var(--plane);color:var(--ink)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#status{color:var(--soft);font-size:14px;flex:1 1 200px}
+h2{font-size:22px;margin:26px 0 2px}
+.key{color:var(--soft);font-size:15px;margin:0 0 6px}.key b{color:var(--ink)}
+.clip{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.clip.on{background:color-mix(in srgb,var(--acc) 30%,transparent);border-radius:10px;padding-inline:10px}
+.t{font-weight:700}.m{color:var(--soft);font-size:14px}
+.prog{grid-column:1/-1;height:6px;background:var(--plane);border-radius:3px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--ink)}
+#hold{width:200px;height:200px;border-radius:10px;overflow:hidden;background:#000}
+.note{margin-top:30px;color:var(--soft);font-size:14px}
+</style></head><body><main>
+<h1>Café Night Hindi songs</h1>
+<p class="lead">Each player plays only the part we sing, then stops. "Play all" goes through all six in order. Keep your song sheet open for the words.</p>
+<div class="bar"><div id="hold"></div><button class="pri" id="all">▶ Play all</button><button class="sec" id="stop">■ Stop</button><span id="status">Loading players…</span></div>
+<div id="list"></div>
+<p class="note">Keys are my estimate from the recordings. Men sing an octave below the women. Try the video's key first, and use the lower key if the high notes strain. The video has no Canada verse, so that clip uses the Delhi verse, which has the same tune.</p>
+</main>
+<script>
+{
+const songs=[
+ {n:"1. Aao Aao Immanuel",k:"About C minor",s:"A minor",clips:[{id:"5AtzO2z7lag",a:17,b:93,t:"Verse 1, pre-chorus and chorus"}]},
+ {n:"2. Masiha Aaya Hai",k:"A major",s:"G major",clips:[{id:"OOd37fJBRig",a:18,b:175,t:"Chorus, verse 1, chorus, verse 2, chorus"}]},
+ {n:"3. Sun Lo Mere Bhaiyo",k:"E major",s:"D major",clips:[{id:"vyUFIQSfk6A",a:15,b:87,t:"Chorus twice, verse 1, Jashan manao"}]},
+ {n:"4. Duniya Ke Kone Kone Me",k:"G major",s:"F major",clips:[{id:"nFcaU8TBSpI",a:35,b:66,t:"Duniya verse"},{id:"nFcaU8TBSpI",a:108,b:139,t:"Bharat verse"},{id:"nFcaU8TBSpI",a:181,b:213,t:"Canada verse (Delhi verse tune)"}]}
+];
+const all=[];songs.forEach(s=>s.clips.forEach(c=>{c.i=all.length;all.push(c)}));
+const f=x=>Math.floor(x/60)+":"+String(x%60).padStart(2,"0");
+document.getElementById("list").innerHTML=songs.map(s=>`<h2>${s.n}</h2><p class="key">Video key: <b>${s.k}</b> · Lower option: <b>${s.s}</b></p>`+s.clips.map(c=>`<div class="clip" id="r${c.i}"><button class="sec" data-i="${c.i}" aria-label="Play clip ${c.i+1}">▶</button><div><div class="t">${c.t}</div><div class="m">${f(c.a)} to ${f(c.b)} · stops at ${f(c.b)}</div></div><div class="prog"><i id="p${c.i}"></i></div></div>`).join("")).join("");
+const st=document.getElementById("status");
+let P=null,cur=-1,chain=false,timer=null,ready=false;
+function mark(){all.forEach(c=>{document.getElementById("r"+c.i).classList.toggle("on",c.i===cur);document.querySelector(`[data-i="${c.i}"]`).textContent=(c.i===cur&&P&&P.getPlayerState&&P.getPlayerState()===1)?"❚❚":"▶"})}
+function play(i,ch){if(!ready)return;chain=ch;cur=i;const c=all[i];P.loadVideoById({videoId:c.id,startSeconds:c.a,endSeconds:c.b});st.textContent=`Playing clip ${i+1} of ${all.length}: ${c.t}`;tick();mark()}
+function stopAll(){chain=false;if(P&&ready)P.pauseVideo();clearInterval(timer);st.textContent="Stopped";mark()}
+function tick(){clearInterval(timer);timer=setInterval(()=>{if(cur<0||!P.getCurrentTime)return;const c=all[cur],t=P.getCurrentTime();document.getElementById("p"+cur).style.width=Math.max(0,Math.min(100,(t-c.a)/(c.b-c.a)*100))+"%";if(t>=c.b-0.15&&P.getPlayerState()===1){P.pauseVideo();ended()}},200)}
+function ended(){clearInterval(timer);document.getElementById("p"+cur).style.width="100%";if(chain&&cur<all.length-1){play(cur+1,true)}else{st.textContent=chain?"All six clips done":"Clip finished";chain=false;mark()}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b){const i=+b.dataset.i;if(i===cur&&P.getPlayerState()===1){stopAll()}else play(i,false)}});
+document.getElementById("all").onclick=()=>play(0,true);
+document.getElementById("stop").onclick=stopAll;
+window.onYouTubeIframeAPIReady=()=>{const d=document.createElement("div");d.id="yt";d.className="pl";document.getElementById("hold").appendChild(d);
+ P=new YT.Player("yt",{width:200,height:200,playerVars:{playsinline:1,rel:0,controls:0},events:{onReady:()=>{ready=true;st.textContent="Ready. Tap Play all, or any clip."},onStateChange:e=>{if(e.data===0)ended();mark()},onError:e=>{st.textContent="This clip won't play here (YouTube error "+e.data+"). Skipping.";if(chain&&cur<all.length-1)setTimeout(()=>play(cur+1,true),1500)}}})};
+const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";document.head.appendChild(s);
+}
+</script></body></html>
